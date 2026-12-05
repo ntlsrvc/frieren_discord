@@ -2,7 +2,7 @@ import json
 import os
 import random
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import feedparser
@@ -37,6 +37,7 @@ BLOCKED_GIPHY_TERMS = [
 ]
 
 MAX_SAVED_GIFS = 200
+STATE_RESET_INTERVAL = timedelta(days=30)
 
 def is_blocked_gif(gif: dict) -> bool:
     blocked_terms = [term.lower() for term in BLOCKED_GIPHY_TERMS]
@@ -67,7 +68,22 @@ def load_state() -> dict:
         return {}
 
     with open(STATE_FILE, "r", encoding="utf-8") as file:
-        return json.load(file)
+        state = json.load(file)
+
+    now = datetime.now(timezone.utc)
+    last_reset = state.get("last_reset_at")
+
+    try:
+        last_reset_at = datetime.fromisoformat(last_reset) if last_reset else None
+        if last_reset_at and last_reset_at.tzinfo is None:
+            last_reset_at = last_reset_at.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        last_reset_at = None
+
+    if last_reset_at is None or now - last_reset_at >= STATE_RESET_INTERVAL:
+        state = {"last_reset_at": now.isoformat()}
+
+    return state
 
 
 def save_state(state: dict) -> None:
