@@ -2,7 +2,8 @@ name: Check manga RSS
 
 on:
   schedule:
-    - cron: "0 10 * * *"
+    - cron: "57 5 * * *"
+      timezone: "America/Cuiaba"
   workflow_dispatch:
 
 permissions:
